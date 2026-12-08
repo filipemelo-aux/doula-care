@@ -11,7 +11,7 @@ export function stripeClient() {
 export async function persistStripeSubscription(sub: any, userId: string) {
   const svc = serviceClient();
   const priceId = sub.items.data[0]?.price?.id;
-  const { data: existing, error: readError } = await svc.from('subscriptions').select('id,plan_id').eq('stripe_subscription_id', sub.id).maybeSingle();
+  const { data: existing, error: readError } = await svc.from('subscriptions').select('id,plan_id').eq('stripe_subscription_id', sub.id).neq('status', 'duplicate').order('created_at').limit(1).maybeSingle();
   if (readError) throw readError;
   const mapped = findPlanByPriceId(priceId);
   const planId = mapped?.planId ?? existing?.plan_id;
@@ -28,7 +28,9 @@ export async function persistStripeSubscription(sub: any, userId: string) {
     current_period_end: end ? new Date(end * 1000).toISOString() : null,
     updated_at: new Date().toISOString(),
   };
-  const { error } = existing ? await svc.from('subscriptions').update(record).eq('id', existing.id) : await svc.from('subscriptions').insert(record);
+  let { error } = existing ? await svc.from('subscriptions').update(record).eq('id', existing.id) : await svc.from('subscriptions').insert(record);
+  // Simultaneous Stripe events: another call inserted first, so update that row instead.
+  if (error?.code === '23505') ({ error } = await svc.from('subscriptions').update(record).eq('stripe_subscription_id', sub.id).neq('status', 'duplicate'));
   if (error) throw error;
   return record;
 }

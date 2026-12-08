@@ -127,6 +127,13 @@
       "when": 1794322324831,
       "tag": "0017_preserve_multi_provider_subscription_history",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796756767784,
+      "tag": "0018_dedupe_stripe_subscriptions",
+      "breakpoints": true
     }
   ]
 }
